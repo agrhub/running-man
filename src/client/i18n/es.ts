@@ -410,6 +410,8 @@ export const ES: Record<string, string> = {
   '3D model credits': 'Créditos de los modelos 3D',
   'Roadside models by Polyfork (polyfork.dev), CC BY 4.0, converted to this game’s format with their shapes and colours kept.':
     'Modelos de la calle por Polyfork (polyfork.dev), CC BY 4.0, convertidos al formato del juego conservando formas y colores.',
+  'Reddit lost this post’s session. Close the post and open it again.':
+    'Reddit perdió la sesión de esta publicación. Ciérrala y ábrela de nuevo.',
   'Log in to Reddit to run.': 'Inicia sesión en Reddit para correr.',
   'Log in to Reddit to see your quests.':
     'Inicia sesión en Reddit para ver tus misiones.',

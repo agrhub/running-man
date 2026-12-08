@@ -49,7 +49,7 @@ import { simulate } from '../shared/sim';
 import type { PetChoice } from '../shared/economy';
 import type { NextCityId } from '../shared/vote';
 import type { Plan } from '../shared/sim';
-import { ApiError, request } from './lib/api';
+import { ApiError, reloadForSession, request, sessionLost } from './lib/api';
 import { TourScreen } from './screens/TourScreen';
 import { ArchiveScreen } from './screens/ArchiveScreen';
 import { tourById, tourDay } from '../shared/tour';
@@ -154,6 +154,9 @@ const tabOf = (s: Screen): Tab =>
 const isPostId = (id: string | null): id is `t3_${string}` =>
   id !== null && id.startsWith('t3_');
 
+const SESSION_LOST =
+  'Reddit lost this post’s session. Close the post and open it again.';
+
 const message = (e: unknown) =>
   e instanceof Error ? e.message : 'Something went wrong.';
 
@@ -178,6 +181,7 @@ export const App = () => {
   const [topRelays, setTopRelays] = useState<RelayRow[]>([]);
   const [meData, setMeData] = useState<MeResponse | null>(null);
 
+  const [lost, setLost] = useState(false);
   const load = useCallback(
     () =>
       request<InitResponse>('/init')
@@ -194,7 +198,13 @@ export const App = () => {
                   : 'plan'
           );
         })
-        .catch((e: unknown) => setError(message(e))),
+        .catch((e: unknown) => {
+          // Reddit's session for this post ran out: load the page again for
+          // a fresh one, once, before showing the error.
+          if (sessionLost(e) && reloadForSession()) return;
+          setLost(sessionLost(e));
+          setError(sessionLost(e) ? SESSION_LOST : message(e));
+        }),
     []
   );
 
@@ -268,7 +278,8 @@ export const App = () => {
       if (res.message) showToast(res.message);
       setScreen('plan');
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) showLoginPrompt();
+      if (sessionLost(e)) showToast(SESSION_LOST);
+      else if (e instanceof ApiError && e.status === 401) showLoginPrompt();
       else showToast(message(e));
     } finally {
       setBusy(false);
@@ -305,7 +316,8 @@ export const App = () => {
         .catch(() => undefined);
       setScreen('result');
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) showLoginPrompt();
+      if (sessionLost(e)) showToast(SESSION_LOST);
+      else if (e instanceof ApiError && e.status === 401) showLoginPrompt();
       else showToast(message(e));
       setLivePlan(null);
       if (e instanceof ApiError && e.status === 409) void load();
@@ -349,7 +361,8 @@ export const App = () => {
       patch({ profile: r.profile });
       showToast('Unlocked! Run it any time.');
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) showLoginPrompt();
+      if (sessionLost(e)) showToast(SESSION_LOST);
+      else if (e instanceof ApiError && e.status === 401) showLoginPrompt();
       else showToast(message(e));
     } finally {
       setBusy(false);
@@ -442,7 +455,8 @@ export const App = () => {
       preloadRace();
       setScreen('archivePlan');
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) showLoginPrompt();
+      if (sessionLost(e)) showToast(SESSION_LOST);
+      else if (e instanceof ApiError && e.status === 401) showLoginPrompt();
       else showToast(message(e));
     } finally {
       setBusy(false);
@@ -493,7 +507,8 @@ export const App = () => {
       else if (path === '/pet/care' || path === '/cheer') sfx.highFive();
       else sfx.chat();
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) showLoginPrompt();
+      if (sessionLost(e)) showToast(SESSION_LOST);
+      else if (e instanceof ApiError && e.status === 401) showLoginPrompt();
       else showToast(message(e));
     } finally {
       setBusy(false);
@@ -512,7 +527,8 @@ export const App = () => {
       showToast(res.message);
       sfx.snack();
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) showLoginPrompt();
+      if (sessionLost(e)) showToast(SESSION_LOST);
+      else if (e instanceof ApiError && e.status === 401) showLoginPrompt();
       else showToast(message(e));
     } finally {
       setBusy(false);
@@ -569,7 +585,8 @@ export const App = () => {
       );
       if (path === '/friends/add') sfx.highFive();
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) showLoginPrompt();
+      if (sessionLost(e)) showToast(SESSION_LOST);
+      else if (e instanceof ApiError && e.status === 401) showLoginPrompt();
       else showToast(message(e));
     } finally {
       setBusy(false);
@@ -595,7 +612,8 @@ export const App = () => {
       );
       if (path !== '/club/leave') sfx.snack();
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) showLoginPrompt();
+      if (sessionLost(e)) showToast(SESSION_LOST);
+      else if (e instanceof ApiError && e.status === 401) showLoginPrompt();
       else showToast(message(e));
     } finally {
       setBusy(false);
@@ -693,7 +711,8 @@ export const App = () => {
       );
       sfx.chat();
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) showLoginPrompt();
+      if (sessionLost(e)) showToast(SESSION_LOST);
+      else if (e instanceof ApiError && e.status === 401) showLoginPrompt();
       else showToast(message(e));
     } finally {
       setBusy(false);
@@ -710,7 +729,10 @@ export const App = () => {
         <button
           type="button"
           className="chunky rounded-2xl bg-white px-4 py-2 font-extrabold"
-          onClick={() => void load()}
+          onClick={() => {
+            if (lost) window.location.reload();
+            else void load();
+          }}
         >
           {tr('Try again')}
         </button>

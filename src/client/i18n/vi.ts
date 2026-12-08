@@ -380,6 +380,8 @@ export const VI: Record<string, string> = {
   '3D model credits': 'Ghi công mô hình 3D',
   'Roadside models by Polyfork (polyfork.dev), CC BY 4.0, converted to this game’s format with their shapes and colours kept.':
     'Mô hình bên đường của Polyfork (polyfork.dev), giấy phép CC BY 4.0, được chuyển sang định dạng của game, giữ nguyên hình dạng và màu sắc.',
+  'Reddit lost this post’s session. Close the post and open it again.':
+    'Reddit đã mất phiên của bài đăng này. Hãy đóng bài đăng và mở lại.',
   'Log in to Reddit to run.': 'Đăng nhập Reddit để chạy.',
   'Log in to Reddit to see your quests.': 'Đăng nhập Reddit để xem nhiệm vụ.',
   'Log in to check in': 'Đăng nhập để điểm danh',
